@@ -406,6 +406,7 @@ TURMAS_CRISMA = {
     'url_criar': 'core:criar_turma_crisma',
     'url_editar': 'core:editar_turma_crisma',
     'url_alternar': 'core:alternar_turma_crisma_ativa',
+    'cor': 'vermelho',  # cor do banner das telas de turmas da Crisma
 }
 
 TURMAS_CATEQUESE_ADULTO = {

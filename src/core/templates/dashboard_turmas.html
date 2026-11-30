@@ -4,7 +4,7 @@
 
 {% block conteudo %}
 <div class="container py-4">
-    {% include "_banner.html" with cor="verde" icone="school" titulo=titulo subtitulo=subtitulo %}
+    {% include "_banner.html" with cor=cor|default:"verde" icone="school" titulo=titulo subtitulo=subtitulo %}
 
     <div class="card gc-usuario mb-4">
         <div class="d-flex flex-wrap align-items-center gap-3 p-3">
