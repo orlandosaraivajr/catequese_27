@@ -12,3 +12,9 @@ class ProcureSecretariaGetTest(TestCase):
 
     def test_template_used(self):
         self.assertTemplateUsed(self.resp, 'procure_secretaria.html')
+
+    def test_alerta_de_que_a_inscricao_so_vale_com_assinatura(self):
+        self.assertContains(self.resp, 'class="alert alert-danger')
+        self.assertContains(self.resp, 'a inscrição ainda não é válida!')
+        self.assertContains(self.resp, 'só é válida após a assinatura da ficha')
+        self.assertContains(self.resp, 'Secretaria da Paróquia')
