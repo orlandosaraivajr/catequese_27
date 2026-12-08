@@ -36,7 +36,7 @@ def gerar_ficha_perseveranca_mej_menor_idade(ficha):
 
     desenhar_cabecalho(c, img_path, height, y=200)
     c.setFont("Helvetica", 16)
-    c.drawString(130, height - 220, f"INSCRIÇÃO PARA PERSEVERANCA / MEJ")
+    c.drawString(220, height - 220, f"INSCRIÇÃO PARA MEJ")
     
     # Nome
     c.setFont("Helvetica-Bold", 11)
@@ -250,7 +250,7 @@ def gerar_ficha_perseveranca_mej_maior_idade(ficha):
 
     desenhar_cabecalho(c, img_path, height, y=200)
     c.setFont("Helvetica", 16)
-    c.drawString(130, height - 220, f"INSCRIÇÃO PARA PERSEVERANCA / MEJ")
+    c.drawString(220, height - 220, f"INSCRIÇÃO PARA MEJ")
     
     # Nome
     c.setFont("Helvetica-Bold", 11)
