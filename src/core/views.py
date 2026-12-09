@@ -211,7 +211,7 @@ def assinar_ficha_coroinhas(request):
 def remover_ficha_coroinhas(request):
     return _remover(request, CoroinhaModel)
 
-@coordenacao_required
+@secretaria_required
 def total(request):
     # Catequese Infantil
     qs = (

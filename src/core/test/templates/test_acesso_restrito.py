@@ -14,12 +14,12 @@ PASTORAIS = ('', '_sementinha', '_crisma', '_perseveranca_mej', '_adulto', '_noi
 TELAS_SECRETARIA = ('core:secretaria', 'core:listar_fichas', 'core:listar_todas_fichas')
 # Relatórios (download), liberados para a secretaria
 RELATORIOS = ('core:exportar-excel', 'core:exportar-excel-casamento', 'core:exportar-excel-coroinhas')
-ROTAS_SECRETARIA = TELAS_SECRETARIA + RELATORIOS
+ROTAS_SECRETARIA = TELAS_SECRETARIA + RELATORIOS + ('core:total',)
 # Ações da secretaria sobre as fichas (POST)
 ACOES_SECRETARIA = tuple(f'core:{acao}_ficha{p}' for acao in ('imprimir', 'assinar', 'remover') for p in PASTORAIS)
 # Telas exclusivas da coordenação (GET)
 ROTAS_COORDENACAO = (
-    'core:total', 'core:ajuste_pastorais',
+    'core:ajuste_pastorais',
     'core:dashboard_turmas_catequese', 'core:dashboard_turmas_sementinha', 'core:dashboard_turmas_crisma',
     'core:dashboard_turmas_catequese_adulto', 'core:dashboard_turmas_perseveranca_mej',
 )
@@ -118,6 +118,11 @@ class SecretariaTest(TestCase):
         self.assertRedirects(resp, r('core:listar_fichas'))
         self.assertFalse(CatequeseInfantilModel.objects.filter(id=ficha.id).exists())
 
+    def test_acessa_total_de_inscricoes(self):
+        resp = self.client.get(r('core:total'))
+        self.assertEqual(resp.status_code, HTTPStatus.OK)
+        self.assertTemplateUsed(resp, 'contador_fichas.html')
+
     def test_acesso_negado_na_coordenacao(self):
         for rota in ROTAS_COORDENACAO:
             with self.subTest(rota=rota):
@@ -128,7 +133,7 @@ class SecretariaTest(TestCase):
         resp = self.client.get(r('core:index'))
         self.assertContains(resp, f'href="{r("core:secretaria")}"')
         self.assertNotContains(resp, f'href="{r("core:dashboard_turmas_catequese")}"')
-        self.assertNotContains(resp, f'href="{r("core:total")}"')
+        self.assertContains(resp, f'href="{r("core:total")}"', count=1)
         self.assertNotContains(resp, f'href="{r("core:ajuste_pastorais")}"')
         self.assertContains(resp, f'action="{r("core:coordenacao_logout")}"')
 
