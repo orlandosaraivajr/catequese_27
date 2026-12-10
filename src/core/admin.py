@@ -12,6 +12,12 @@ from core.models import TurmaCrisma
 from core.models import TurmaCatequeseAdulto
 from core.models import TurmaPerseveranca_MEJ
 
+# Sem os títulos padrão ("Administração do Django"), as telas do admin não
+# revelam o framework usado pelo site.
+admin.site.site_header = 'Paróquia Nossa Senhora Aparecida'
+admin.site.site_title = 'Inscrições Aparecida'
+admin.site.index_title = 'Administração'
+
 
 class TurmaAdmin(admin.ModelAdmin):
     list_display = ('nome', 'ativa', 'vagas_maximas', 'vagas_ocupadas', 'idade_minima', 'idade_maxima', 'ordem')

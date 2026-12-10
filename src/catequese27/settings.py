@@ -16,7 +16,12 @@ SECRET_KEY = env('SECRET_KEY')  # lança erro se não existir
 DEBUG = env('DEBUG')            # já converte para bool
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=[])  # converte 'a,b' -> ['a','b']
 
-LOGIN_URL = 'admin:login'
+LOGIN_URL = 'core:coordenacao'
+
+# Endereço do admin do Django. Em produção, defina ADMIN_URL no .env com um
+# caminho difícil de adivinhar (ex.: ADMIN_URL=gestao-7f3k2/), para que o
+# /admin/ não exponha a tela de login do Django a qualquer visitante.
+ADMIN_URL = env('ADMIN_URL', default='admin/').strip('/') + '/'
 LOGIN_REDIRECT_URL = 'core:dashboard_turmas_catequese'
 
 SESSION_COOKIE_SECURE = True   # W012

@@ -74,21 +74,41 @@ class TurmaBase(models.Model):
 class TurmaCatequeseInfantil(TurmaBase):
     """Turma/horário da Catequese Infantil."""
 
+    class Meta(TurmaBase.Meta):
+        verbose_name = 'Turma Catequese Infantil'
+        verbose_name_plural = 'Turmas Catequese Infantil'
+
 
 class TurmaSementinha(TurmaBase):
     """Turma/horário da Sementinha (crianças menores que as da Catequese Infantil)."""
+
+    class Meta(TurmaBase.Meta):
+        verbose_name = 'Turma Sementinha'
+        verbose_name_plural = 'Turmas Sementinha'
 
 
 class TurmaCrisma(TurmaBase):
     """Turma/horário da Crisma."""
 
+    class Meta(TurmaBase.Meta):
+        verbose_name = 'Turma Crisma'
+        verbose_name_plural = 'Turmas Crisma'
+
 
 class TurmaCatequeseAdulto(TurmaBase):
     """Turma/horário da Catequese de Adultos."""
 
+    class Meta(TurmaBase.Meta):
+        verbose_name = 'Turma Catequese Adulto'
+        verbose_name_plural = 'Turmas Catequese Adulto'
+
 
 class TurmaPerseveranca_MEJ(TurmaBase):
     """Turma/horário da Perseverança / MEJ."""
+
+    class Meta(TurmaBase.Meta):
+        verbose_name = 'Turma MEJ'
+        verbose_name_plural = 'Turmas MEJ'
 
 
 class CatequeseInfantilModel(models.Model):
@@ -146,6 +166,10 @@ class CatequeseInfantilModel(models.Model):
     ficha_assinada = models.BooleanField(default=False)
 
     criado_em = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Catequese Infantil'
+        verbose_name_plural = 'Catequese Infantil'
 
     def __str__(self):
         return self.nome
@@ -208,6 +232,10 @@ class SementinhaModel(models.Model):
     ficha_assinada = models.BooleanField(default=False)
 
     criado_em = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Sementinha'
+        verbose_name_plural = 'Sementinha'
 
     def __str__(self):
         return self.nome
@@ -280,6 +308,10 @@ class CrismaModel(models.Model):
     
     criado_em = models.DateTimeField(default=timezone.now)
 
+    class Meta:
+        verbose_name = 'Crisma'
+        verbose_name_plural = 'Crisma'
+
     def __str__(self):
         return self.nome
 
@@ -346,6 +378,10 @@ class Perseveranca_MEJ_Model(models.Model):
 
     criado_em = models.DateTimeField(default=timezone.now)
     
+    class Meta:
+        verbose_name = 'MEJ'
+        verbose_name_plural = 'MEJ'
+
     def __str__(self):
         return self.nome
 
@@ -401,6 +437,10 @@ class CatequeseAdultoModel(models.Model):
 
     criado_em = models.DateTimeField(default=timezone.now)
 
+    class Meta:
+        verbose_name = 'Catequese Adulto'
+        verbose_name_plural = 'Catequese Adulto'
+
     def __str__(self):
         return self.nome
     
@@ -442,6 +482,10 @@ class NoivoModel(models.Model):
 
     criado_em = models.DateTimeField(default=timezone.now)
     
+    class Meta:
+        verbose_name = 'Noivos'
+        verbose_name_plural = 'Noivos'
+
     def __str__(self):
         return self.nome_noivo + " e " + self.nome_noiva
 
@@ -474,6 +518,10 @@ class CoroinhaModel(models.Model):
     ficha_assinada = models.BooleanField(default=False)
 
     criado_em = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Coroinha'
+        verbose_name_plural = 'Coroinhas'
 
     def __str__(self):
         return self.nome
