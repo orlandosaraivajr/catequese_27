@@ -90,7 +90,7 @@
                                 <span class="gc-chip gc-chip-verde"><span class="material-symbols-outlined">task_alt</span>{{ log.get_acao_display }}</span>
                             {% elif log.acao == 'impressao' or log.acao == 'reimpressao' %}
                                 <span class="gc-chip gc-chip-laranja"><span class="material-symbols-outlined">print</span>{{ log.get_acao_display }}</span>
-                            {% elif log.acao == 'transferencia' %}
+                            {% elif log.acao == 'transferencia' or log.acao == 'troca_turma' %}
                                 <span class="gc-chip gc-chip-cinza"><span class="material-symbols-outlined">swap_horiz</span>{{ log.get_acao_display }}</span>
                             {% else %}
                                 <span class="gc-chip gc-chip-cinza"><span class="material-symbols-outlined">edit_note</span>{{ log.get_acao_display }}</span>

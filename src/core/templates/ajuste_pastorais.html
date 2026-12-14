@@ -4,10 +4,11 @@
 
 {% block conteudo %}
 <div class="container py-4">
-    {% include "_banner.html" with cor="laranja" icone="swap_horiz" titulo="Ajuste entre pastorais" subtitulo="Coordenação · Transferência de fichas entre pastorais" %}
+    {% include "_banner.html" with cor="laranja" icone="swap_horiz" titulo="Ajuste entre pastorais" subtitulo="Coordenação · Troca de turma e transferência entre pastorais" %}
 
     <p class="text-muted">
-        Escolha a pastoral em que a ficha foi cadastrada, localize a ficha e clique em <strong>Transferir</strong>.
+        Escolha a pastoral em que a ficha foi cadastrada, localize a ficha e clique em <strong>Ajustar</strong>
+        para trocá-la de turma ou transferi-la para outra pastoral.
     </p>
 
     <div class="d-flex flex-wrap gap-2 mb-3">
@@ -63,7 +64,7 @@
                         <td>
                             <div class="gc-acoes">
                                 <a href="{% url 'core:transferir_ficha_pastoral' origem ficha.id %}" class="btn btn-texto btn-sm">
-                                    <span class="material-symbols-outlined">swap_horiz</span>Transferir
+                                    <span class="material-symbols-outlined">swap_horiz</span>Ajustar
                                 </a>
                             </div>
                         </td>

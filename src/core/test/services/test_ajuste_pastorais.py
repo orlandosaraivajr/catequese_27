@@ -3,7 +3,7 @@ from datetime import date
 from django.test import TestCase
 
 from core import models as m
-from core.services.ajuste_pastorais import PASTORAIS_AJUSTE, campos_perdidos, transferir_ficha
+from core.services.ajuste_pastorais import PASTORAIS_AJUSTE, campos_perdidos, transferir_ficha, trocar_turma
 
 
 def criar_crisma(**extra):
@@ -116,3 +116,22 @@ class CamposPerdidosTest(TestCase):
             endereco_responsavel='Rua X', turma=m.TurmaSementinha.objects.create(nome='S'),
         )
         self.assertEqual(campos_perdidos(ficha, m.CatequeseInfantilModel), [])
+
+
+class TrocarTurmaServicoTest(TestCase):
+    """A troca de turma mantém a ficha (mesmo id, dados e status)."""
+
+    def setUp(self):
+        self.ficha = criar_crisma(padrinho_nome='Carlos Padrinho')
+        self.nova = m.TurmaCrisma.objects.create(nome='Sábado às 15h')
+        trocar_turma(self.ficha, self.nova)
+        self.ficha.refresh_from_db()
+
+    def test_muda_so_a_turma(self):
+        self.assertEqual(m.CrismaModel.objects.count(), 1)
+        self.assertEqual(self.ficha.turma, self.nova)
+        self.assertEqual(self.ficha.padrinho_nome, 'Carlos Padrinho')
+
+    def test_mantem_status(self):
+        self.assertTrue(self.ficha.ficha_impressa)
+        self.assertTrue(self.ficha.ficha_assinada)

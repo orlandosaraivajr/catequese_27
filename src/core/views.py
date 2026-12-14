@@ -11,7 +11,9 @@ from .models import CatequeseInfantilModel, SementinhaModel, CrismaModel, Persev
 from .services import gerar_ficha_catequese, gerar_ficha_sementinha, gerar_ficha_crisma, gerar_ficha_perseveranca_mej
 from .acessos import coordenacao_required, secretaria_required, tem_acesso, pagina_inicial
 from .services import gerar_ficha_catequese_adulto, gerar_ficha_noivos ,  gerar_Workbook, gerar_Workbook_casamento, gerar_Workbook_coroinhas, gerar_ficha_coroinhas
-from .services.ajuste_pastorais import PASTORAIS_AJUSTE, CAMPOS_RESPONSAVEL, campos_perdidos, transferir_ficha
+from .services.ajuste_pastorais import (
+    PASTORAIS_AJUSTE, CAMPOS_RESPONSAVEL, campos_perdidos, transferir_ficha, trocar_turma,
+)
 from datetime import date
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -602,9 +604,11 @@ def ajuste_pastorais(request):
 
 @coordenacao_required
 def transferir_ficha_pastoral(request, origem, ficha_id, destino=None):
+    """Ajuste de uma ficha: troca de turma (destino == origem) ou transferência
+    para outra pastoral."""
     if origem not in PASTORAIS_AJUSTE:
         raise Http404
-    ficha = get_object_or_404(PASTORAIS_AJUSTE[origem]['modelo'], id=ficha_id)
+    ficha = get_object_or_404(PASTORAIS_AJUSTE[origem]['modelo'].objects.select_related('turma'), id=ficha_id)
     destinos = {chave: p for chave, p in PASTORAIS_AJUSTE.items() if chave != origem}
     contexto = {
         'ficha': ficha,
@@ -615,18 +619,38 @@ def transferir_ficha_pastoral(request, origem, ficha_id, destino=None):
     }
     if destino is None:
         return render(request, 'ajuste_pastoral_transferir.html', contexto)
-    if destino not in destinos:
+    if destino != origem and destino not in destinos:
         raise Http404
 
-    config = destinos[destino]
-    kwargs = dict(turma_model=config['turma'], ficha=ficha, exige_responsavel=config['exige_responsavel'])
+    mesma_pastoral = destino == origem
+    config = PASTORAIS_AJUSTE[destino]
+    kwargs = dict(
+        turma_model=config['turma'], ficha=ficha, mesma_pastoral=mesma_pastoral,
+        # Na troca de turma o responsável não muda: não há o que pedir.
+        exige_responsavel=config['exige_responsavel'] and not mesma_pastoral,
+    )
     if request.method == 'POST':
         form = AjustePastoralForm(request.POST, **kwargs)
         if form.is_valid():
+            turma = form.cleaned_data['turma']
+            if mesma_pastoral:
+                turma_antiga = ficha.turma.nome
+                with transaction.atomic():
+                    trocar_turma(ficha, turma)
+                    registrar_log(
+                        LogFicha.TROCA_TURMA, ficha, request.user,
+                        detalhe=f"De {turma_antiga} para {turma.nome}",
+                    )
+                messages.success(
+                    request,
+                    f"Ficha de {ficha.nome} trocada da turma {turma_antiga} para {turma.nome}.",
+                )
+                return redirect(f"{resolve_url('core:ajuste_pastorais')}?pastoral={origem}")
+
             dados = {nome: form.cleaned_data[nome] for nome in CAMPOS_RESPONSAVEL if nome in form.cleaned_data}
             id_origem = ficha.pk
             with transaction.atomic():
-                nova = transferir_ficha(ficha, config['modelo'], form.cleaned_data['turma'], **dados)
+                nova = transferir_ficha(ficha, config['modelo'], turma, **dados)
                 registrar_log(
                     LogFicha.TRANSFERENCIA, nova, request.user,
                     detalhe=f"De {contexto['titulo_origem']} (ficha nº {id_origem}) para {config['titulo']}",
@@ -641,8 +665,9 @@ def transferir_ficha_pastoral(request, origem, ficha_id, destino=None):
 
     contexto.update(
         form=form,
+        mesma_pastoral=mesma_pastoral,
         titulo_destino=config['titulo'],
-        perdidos=campos_perdidos(ficha, config['modelo']),
+        perdidos=[] if mesma_pastoral else campos_perdidos(ficha, config['modelo']),
     )
     return render(request, 'ajuste_pastoral_transferir.html', contexto)
 

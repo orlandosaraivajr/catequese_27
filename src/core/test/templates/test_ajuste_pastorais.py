@@ -174,11 +174,114 @@ class TransferirFichaPastoralTest(TestCase):
         for url in (
             r('core:transferir_ficha_pastoral', 'noivos', self.ficha.id),
             r('core:transferir_ficha_pastoral', 'crisma', 9999),
-            r('core:transferir_ficha_pastoral_destino', 'crisma', self.ficha.id, 'crisma'),
             r('core:transferir_ficha_pastoral_destino', 'crisma', self.ficha.id, 'noivos'),
         ):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, HTTPStatus.NOT_FOUND)
+
+
+class TrocarTurmaTest(TestCase):
+    """Troca de turma dentro da mesma pastoral (destino == origem)."""
+
+    def setUp(self):
+        logar(self.client, 'coordenacao', GRUPO_COORDENACAO)
+        self.ficha = criar_crisma(ficha_impressa=True, ficha_assinada=True, nome_responsavel='Maria Souza')
+        self.antiga = self.ficha.turma
+        self.nova = m.TurmaCrisma.objects.create(nome='Sábado às 15h')
+        self.url = r('core:transferir_ficha_pastoral_destino', 'crisma', self.ficha.id, 'crisma')
+
+    def test_escolha_oferece_trocar_de_turma(self):
+        resp = self.client.get(r('core:transferir_ficha_pastoral', 'crisma', self.ficha.id))
+        self.assertContains(resp, 'Trocar de turma')
+        self.assertContains(resp, self.url)
+
+    def test_turmas_da_mesma_pastoral_sem_a_atual(self):
+        inativa = m.TurmaCrisma.objects.create(nome='Antiga', ativa=False)
+        m.TurmaSementinha.objects.create(nome='Sementinha - Sábado')
+        resp = self.client.get(self.url)
+        turmas = set(resp.context['form'].fields['turma'].queryset)
+        self.assertEqual(turmas, set(m.TurmaCrisma.objects.exclude(pk=self.antiga.pk)))
+        self.assertTrue({self.nova, inativa} <= turmas)
+        self.assertNotIn(self.antiga, turmas)
+        self.assertContains(resp, 'Nova turma:')
+        self.assertNotContains(resp, 'serão perdidos')
+
+    def test_nao_pede_responsavel(self):
+        turma = m.TurmaSementinha.objects.create(nome='S1')
+        outra = m.TurmaSementinha.objects.create(nome='S2')
+        ficha = m.SementinhaModel.objects.create(
+            nome='Caio Prado', sexo='M', data_nascimento=date(2020, 1, 1), endereco='Rua X',
+            cidade='Rio Claro', uf='SP', turma=turma,
+        )
+        url = r('core:transferir_ficha_pastoral_destino', 'sementinha', ficha.id, 'sementinha')
+        self.assertNotIn('nome_responsavel', self.client.get(url).context['form'].fields)
+        self.client.post(url, {'turma': outra.id})
+        ficha.refresh_from_db()
+        self.assertEqual(ficha.turma, outra)
+
+    def test_post_troca_a_turma_e_mantem_a_ficha(self):
+        resp = self.client.post(self.url, {'turma': self.nova.id}, follow=True)
+        self.assertRedirects(resp, f"{r('core:ajuste_pastorais')}?pastoral=crisma")
+        self.assertContains(resp, 'Ficha de Ana Souza trocada da turma Quinta às 19:30h para Sábado às 15h.')
+        ficha = m.CrismaModel.objects.get()
+        self.assertEqual(ficha.pk, self.ficha.pk)
+        self.assertEqual(ficha.turma, self.nova)
+        self.assertEqual(ficha.nome_responsavel, 'Maria Souza')
+
+    def test_mantem_status_assinada(self):
+        self.client.post(self.url, {'turma': self.nova.id})
+        ficha = m.CrismaModel.objects.get()
+        self.assertTrue(ficha.ficha_impressa)
+        self.assertTrue(ficha.ficha_assinada)
+
+    def test_mantem_status_impressa(self):
+        m.CrismaModel.objects.update(ficha_assinada=False)
+        self.client.post(self.url, {'turma': self.nova.id})
+        ficha = m.CrismaModel.objects.get()
+        self.assertTrue(ficha.ficha_impressa)
+        self.assertFalse(ficha.ficha_assinada)
+
+    def test_mantem_status_pendente(self):
+        m.CrismaModel.objects.update(ficha_impressa=False, ficha_assinada=False)
+        self.client.post(self.url, {'turma': self.nova.id})
+        ficha = m.CrismaModel.objects.get()
+        self.assertFalse(ficha.ficha_impressa)
+        self.assertFalse(ficha.ficha_assinada)
+
+    def test_tela_avisa_que_o_status_e_mantido(self):
+        self.assertContains(self.client.get(self.url), 'o status da ficha (pendente, impressa ou assinada) é mantido')
+
+    def test_registra_log(self):
+        self.client.post(self.url, {'turma': self.nova.id})
+        log = m.LogFicha.objects.get(acao=m.LogFicha.TROCA_TURMA)
+        self.assertEqual((log.pastoral, log.ficha_id), ('crisma', self.ficha.id))
+        self.assertEqual(log.detalhe, 'De Quinta às 19:30h para Sábado às 15h')
+        self.assertEqual(log.usuario_nome, 'coordenacao')
+        self.assertFalse(m.LogFicha.objects.filter(acao=m.LogFicha.TRANSFERENCIA).exists())
+
+    def test_turma_atual_e_recusada(self):
+        resp = self.client.post(self.url, {'turma': self.antiga.id})
+        self.assertIn('turma', resp.context['form'].errors)
+        self.assertFalse(m.LogFicha.objects.exists())
+
+    def test_turma_de_outra_pastoral_e_recusada(self):
+        # id que não existe entre as turmas da Crisma (os ids das tabelas de turma se repetem)
+        outra = m.TurmaSementinha.objects.create(pk=99999, nome='Sementinha - Sábado')
+        resp = self.client.post(self.url, {'turma': outra.id})
+        self.assertIn('turma', resp.context['form'].errors)
+        self.assertEqual(m.CrismaModel.objects.get().turma, self.antiga)
+
+    def test_secretaria_nao_troca(self):
+        self.client.logout()
+        logar(self.client, 'secretaria', GRUPO_SECRETARIA)
+        resp = self.client.post(self.url, {'turma': self.nova.id})
+        self.assertEqual(resp.status_code, HTTPStatus.FORBIDDEN)
+        self.assertEqual(m.CrismaModel.objects.get().turma, self.antiga)
+
+    def test_log_aparece_na_tela_de_logs(self):
+        self.client.post(self.url, {'turma': self.nova.id})
+        resp = self.client.get(r('core:logs_fichas'))
+        self.assertContains(resp, 'Troca de turma')
 
 
 class MenuAjustePastoraisTest(TestCase):

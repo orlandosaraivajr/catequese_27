@@ -1,7 +1,8 @@
 """Ajuste entre pastorais: transfere uma ficha de uma pastoral para outra.
 
 Usado pela coordenação para corrigir cadastros feitos no formulário errado
-(ex.: uma criança inscrita na Crisma que deveria estar na Sementinha).
+(ex.: uma criança inscrita na Crisma que deveria estar na Sementinha) ou na
+turma errada da mesma pastoral (``trocar_turma``).
 
 A transferência cria a ficha no destino com os campos em comum, apaga a ficha
 de origem (tudo numa transação) e devolve a ficha nova. Nenhuma outra tabela
@@ -85,3 +86,13 @@ def transferir_ficha(ficha, modelo_destino, turma, **dados):
         nova.save()
         ficha.delete()
     return nova
+
+
+def trocar_turma(ficha, turma):
+    """Move a ficha para outra turma da mesma pastoral.
+
+    O status (impressa/assinada) é mantido: só a turma muda.
+    """
+    ficha.turma = turma
+    ficha.save(update_fields=['turma'])
+    return ficha

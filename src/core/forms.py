@@ -982,11 +982,15 @@ class AjustePastoralForm(forms.Form):
         ('endereco_responsavel', 'Endereço do Responsável:', 'Informe o endereço do responsável.'),
     )
 
-    def __init__(self, *args, turma_model, ficha, exige_responsavel, **kwargs):
+    def __init__(self, *args, turma_model, ficha, exige_responsavel, mesma_pastoral=False, **kwargs):
         super().__init__(*args, **kwargs)
+        turmas = turma_model.objects.all()
+        if mesma_pastoral:
+            # Troca de turma: a turma atual não é opção.
+            turmas = turmas.exclude(pk=ficha.turma_id)
         self.fields['turma'] = forms.ModelChoiceField(
-            queryset=turma_model.objects.all(),
-            label='Turma no destino:',
+            queryset=turmas,
+            label='Nova turma:' if mesma_pastoral else 'Turma no destino:',
             help_text='Faixa de nascimento e limite de vagas não são verificados no ajuste.',
             widget=forms.Select(attrs={'class': 'form-select'}),
             error_messages={'required': 'Selecione a turma de destino.'},

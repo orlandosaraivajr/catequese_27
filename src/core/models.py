@@ -542,6 +542,7 @@ class LogFicha(models.Model):
     ASSINATURA = 'assinatura'
     REMOCAO = 'remocao'
     TRANSFERENCIA = 'transferencia'
+    TROCA_TURMA = 'troca_turma'
     ACOES = [
         (CADASTRO, 'Pré-cadastro enviado'),
         (IMPRESSAO, 'Impressão'),
@@ -549,6 +550,7 @@ class LogFicha(models.Model):
         (ASSINATURA, 'Marcada como assinada'),
         (REMOCAO, 'Remoção'),
         (TRANSFERENCIA, 'Transferência entre pastorais'),
+        (TROCA_TURMA, 'Troca de turma'),
     ]
 
     PASTORAIS = [
