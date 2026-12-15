@@ -141,6 +141,6 @@ class TermoAutorizacaoImagemTest(TestCase):
 
     def test_texto_que_nao_cabe_e_detectado(self):
         canvas = Canvas(f'{self.media_root}/x.pdf')
-        abertura = 'texto ' * 300  # cabe sozinho, mas empurra as cláusulas para fora da página
+        abertura = 'texto ' * 1500  # não cabe nem com a fonte mínima
         with self.assertRaises(ValueError):
             _common.pagina_autorizacao_imagem(canvas, _common.CABECALHO_PATH, 842, 'T', abertura)

@@ -76,19 +76,38 @@ def desenhar_verificacao_secretaria(c, y, linhas_antes=2, x=50, largura=190, tra
     frame.addFromList([paragrafo], c)
 
 
+FONTE_MINIMA_TERMO = 8
+
+
+def _altura_do_texto(paragrafos, largura):
+    """Altura ocupada pelos parágrafos, um após o outro, na largura dada."""
+    alturas = [p.wrap(largura, A4[1])[1] for p in paragrafos]
+    return sum(alturas) + sum(p.style.spaceAfter for p in paragrafos[:-1])
+
+
 def desenhar_texto_em_fluxo(c, textos, topo, base=100, style=None):
     """Desenha os parágrafos um após o outro num único Frame, sem sobreposição.
 
+    Nomes e endereços longos aumentam o texto: se ele não couber entre ``topo``
+    e ``base``, a fonte diminui de 0,5 em 0,5 até caber (mínimo
+    ``FONTE_MINIMA_TERMO``). Se nem assim couber, lança ValueError em vez de
+    cortar parágrafos em silêncio.
+
     Devolve o ``y`` logo abaixo do último parágrafo, onde quem chamou desenha
-    a(s) assinatura(s). Se o texto não couber entre ``topo`` e ``base``, lança
-    ValueError em vez de cortar parágrafos em silêncio.
+    a(s) assinatura(s).
     """
     if style is None:
         style = estilo_paragrafo()
         style.leading = 14
         style.spaceAfter = 3
-    paragrafos = [Paragraph(t, style) for t in textos]
     frame = Frame(50, base, 500, topo - base)
+    paragrafos = [Paragraph(t, style) for t in textos]
+    entrelinha = style.leading / style.fontSize
+    while (_altura_do_texto(paragrafos, frame._aW) > frame._aH
+           and style.fontSize - 0.5 >= FONTE_MINIMA_TERMO):
+        tamanho = style.fontSize - 0.5
+        style = style.clone(style.name, fontSize=tamanho, leading=tamanho * entrelinha)
+        paragrafos = [Paragraph(t, style) for t in textos]
     frame.addFromList(paragrafos, c)
     if paragrafos:
         raise ValueError("O texto do termo não coube na página.")

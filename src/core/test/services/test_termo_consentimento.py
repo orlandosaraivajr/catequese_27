@@ -77,3 +77,17 @@ class TermoConsentimentoTest(TestCase):
                     gerador(ficha)
                 # 1º retorno = termo de consentimento (página 2); a assinatura ocupa ≈ 76pt abaixo dele.
                 self.assertGreater(retornos[0] - 76, 30)
+
+    def test_nomes_e_enderecos_longos_nao_impedem_a_ficha(self):
+        """Textos maiores reduzem a fonte, em vez de dar erro ao imprimir."""
+        for tamanho in (35, 70, 300):
+            for nome in fichas():
+                with self.subTest(ficha=nome, tamanho=tamanho):
+                    _, gerador, ficha = fichas()[nome]
+                    for campo in ficha._meta.concrete_fields:
+                        if campo.name.startswith(('nome', 'endereco')) and campo.max_length:
+                            limite = min(tamanho, campo.max_length)
+                            setattr(ficha, campo.name, ('Wanderley Maria ' * 20)[:limite].strip())
+                    textos = textos_por_pagina(gerador, ficha, self.media_root)
+                    termo = ' '.join(t for pagina, t in textos if pagina == PAGINA_TERMO_CONSENTIMENTO)
+                    self.assertIn(REVOGACAO, termo)
